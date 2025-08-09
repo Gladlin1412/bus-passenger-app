@@ -10,16 +10,25 @@ export default function Index() {
 
   useEffect(() => {
     const checkUserSession = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const { data: { session } } = await supabase.auth.getSession();
 
-      if (session) {
-        // ✅ User is logged in — go to main app
-        router.replace('/(tabs)/livemap');
-      } else {
-        // 🚫 Not logged in — go to login
+      if (!session?.user?.id) {
+        // No session → go to login
         router.replace('/login');
+        return;
+      }
+
+      // Check registration
+      const { data: existingUser } = await supabase
+        .from('app_users')
+        .select('id')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      if (!existingUser) {
+        router.replace('/register'); // Not registered yet
+      } else {
+        router.replace('/(tabs)/livemap'); // Registered → dashboard
       }
     };
 

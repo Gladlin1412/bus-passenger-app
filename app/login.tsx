@@ -17,28 +17,25 @@ export default function Login() {
     }
 
     const userId = data.user?.id;
-    const userEmail = data.user?.email;
+    if (!userId) return;
 
-    if (userId && userEmail) {
-      // Check if user exists in app_users
-      const { data: existingUser } = await supabase
-        .from('app_users')
-        .select('id')
-        .eq('id', userId)
-        .single();
+    // Check if user exists in app_users
+    const { data: existingUser, error: fetchError } = await supabase
+      .from('app_users')
+      .select('id')
+      .eq('id', userId)
+      .maybeSingle();
 
-      if (!existingUser) {
-        // Insert the user if not found
-        await supabase.from('app_users').insert([
-          {
-            id: userId,
-            full_name: 'New User',
-            email: userEmail,
-            role: 'Passenger',
-          },
-        ]);
-      }
+    if (fetchError) {
+      Alert.alert('Error', fetchError.message);
+      return;
+    }
 
+    if (!existingUser) {
+      // Not registered — send to register page
+      router.replace('/register');
+    } else {
+      // Registered — go to main app
       router.replace('/(tabs)/livemap');
     }
   };
@@ -60,8 +57,8 @@ export default function Login() {
         style={styles.input}
       />
       <Button title="Login" onPress={handleLogin} />
-      <Pressable onPress={() => router.replace('/signup')}>
-        <Text style={styles.link}>Don't have an account? Sign Up</Text>
+      <Pressable onPress={() => router.replace('./register')}>
+        <Text style={styles.link}>Don't have an account? Register</Text>
       </Pressable>
     </View>
   );
